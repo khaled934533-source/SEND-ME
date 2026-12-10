@@ -7,7 +7,9 @@ on:
     paths:
       - "lib/**"
       - "pubspec.yaml"
+      - "pubspec.lock"
       - ".github/workflows/build.yml"
+      - "firebase/**"
 
 permissions:
   contents: read
@@ -21,23 +23,32 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create --platforms=android,windows --project-name send_me .
+      - name: Generate Android and Windows platform folders
+        run: flutter create --platforms=android,windows --project-name send_me .
       - name: Set Android compile SDK to 36
         shell: bash
         run: |
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
-      - run: flutter pub get
-      - run: flutter build apk --release
-      - uses: actions/upload-artifact@v7
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Run Flutter tests
+        run: flutter test
+      - name: Build release APK
+        run: flutter build apk --release
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v7
         with:
           name: send-me-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
 
   windows:
     name: Build Windows app
     runs-on: windows-latest
     env:
       CMAKE_POLICY_VERSION_MINIMUM: 3.5
+      CXXFLAGS: /WX-
     steps:
       - uses: actions/checkout@v6
       - name: Install unzip for Flutter setup
@@ -46,11 +57,18 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter config --enable-windows-desktop
-      - run: flutter create --platforms=windows --project-name send_me .
-      - run: flutter pub get
-      - run: flutter build windows --release
-      - uses: actions/upload-artifact@v7
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+      - name: Generate Windows platform folder
+        run: flutter create --platforms=windows --project-name send_me .
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build Windows release
+        run: flutter build windows --release
+      - name: Upload Windows app
+        uses: actions/upload-artifact@v7
         with:
           name: send-me-windows
           path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 14
