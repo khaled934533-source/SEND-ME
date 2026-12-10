@@ -45,11 +45,11 @@ jobs:
                   count=1,
               )
 
-          # Add a Google-hosted Maven Central mirror before each Maven Central entry.
+          # Put the Google-hosted Maven Central mirror first for plugin and dependency resolution.
           mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }'
           text = re.sub(
-              r'(?m)^(\s*)mavenCentral\(\)',
-              lambda match: match.group(1) + mirror + "\n" + match.group(0),
+              r'(?m)^(\\s*)(gradlePluginPortal\\(\\)|mavenCentral\\(\\))',
+              lambda match: match.group(1) + mirror + "\\n" + match.group(0),
               text,
           )
           settings.write_text(text)
@@ -100,8 +100,7 @@ jobs:
     runs-on: windows-latest
     env:
       CMAKE_POLICY_VERSION_MINIMUM: 3.5
-      CMAKE_CXX_FLAGS: /WX- /wd4238
-      CMAKE_CXX_FLAGS_RELEASE: /WX- /wd4238
+      CXXFLAGS: /WX- /wd4238
     steps:
       - uses: actions/checkout@v6
       - name: Install unzip for Flutter setup
