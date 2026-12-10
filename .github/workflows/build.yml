@@ -38,13 +38,16 @@ jobs:
           settings = Path("android/settings.gradle.kts")
           text = settings.read_text()
           if 'com.google.gms.google-services' not in text:
-              text = re.sub(r'plugins\s*\{', 'plugins {\n    id("com.google.gms.google-services") version "4.4.3" apply false', text, count=1)
+              text = re.sub(r'plugins\\s*\\{', 'plugins {\\n    id("com.google.gms.google-services") version "4.4.3" apply false', text, count=1)
+          # Prefer Google's Maven Central mirror to reduce Maven Central 429 failures.
+          mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }'
+          text = text.replace('mavenCentral()', mirror + '\\n        mavenCentral()')
           settings.write_text(text)
 
           app = Path("android/app/build.gradle.kts")
           text = app.read_text()
           if 'id("com.google.gms.google-services")' not in text:
-              text = re.sub(r'plugins\s*\{', 'plugins {\n    id("com.google.gms.google-services")', text, count=1)
+              text = re.sub(r'plugins\\s*\\{', 'plugins {\\n    id("com.google.gms.google-services")', text, count=1)
           app.write_text(text)
           PY
       - name: Set Android compile SDK to 36
@@ -55,17 +58,17 @@ jobs:
         run: flutter pub get
       - name: Run Flutter tests
         run: flutter test
-      - name: Build release APK (retry transient Maven rate limits)
+      - name: Build release APK (retry transient dependency downloads)
         shell: bash
         run: |
-          for attempt in 1 2 3; do
-            echo "APK build attempt $attempt/3"
+          for attempt in 1 2 3 4 5; do
+            echo "APK build attempt $attempt/5"
             if flutter build apk --release; then
               exit 0
             fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Build failed; waiting 60 seconds before retrying transient dependency downloads."
-              sleep 60
+            if [ "$attempt" -lt 5 ]; then
+              echo "Build failed; waiting 90 seconds before retrying dependency downloads."
+              sleep 90
             fi
           done
           exit 1
@@ -82,8 +85,8 @@ jobs:
     runs-on: windows-latest
     env:
       CMAKE_POLICY_VERSION_MINIMUM: 3.5
-      CMAKE_CXX_FLAGS: /WX-
-      CMAKE_CXX_FLAGS_RELEASE: /WX-
+      CMAKE_CXX_FLAGS: /WX- /wd4238
+      CMAKE_CXX_FLAGS_RELEASE: /WX- /wd4238
     steps:
       - uses: actions/checkout@v6
       - name: Install unzip for Flutter setup
