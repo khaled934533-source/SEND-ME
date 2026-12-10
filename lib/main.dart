@@ -223,8 +223,7 @@ class ChatListPage extends StatelessWidget {
       }
       final other = result.docs.first;
       if (other.id == user.uid) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('لا يمكنك بدء محادثة مع نفسك.')));
+        await openSelfChat(context);
         return;
       }
       final id = await ChatService().createDirectChat(
@@ -238,12 +237,56 @@ class ChatListPage extends StatelessWidget {
     }
   }
 
+  Future<void> openSelfChat(BuildContext context) async {
+    try {
+      final id = await ChatService().createSelfChat(uid: user.uid);
+      if (!context.mounted) return;
+      Navigator.push(context, MaterialPageRoute(builder: (_) =>
+        ConversationPage(chatId: id, title: 'أنت')));
+    } on FirebaseException catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر فتح محادثتك: ' + (e.message ?? e.code))));
+    }
+  }
+
+  Future<void> createEmptyGroup(BuildContext context) async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('إنشاء مجموعة'),
+        content: TextField(controller: controller, autofocus: true,
+          decoration: const InputDecoration(labelText: 'اسم المجموعة')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('إنشاء')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty || !context.mounted) return;
+    try {
+      final id = await ChatService().createGroup(name: name, creatorUid: user.uid);
+      if (!context.mounted) return;
+      Navigator.push(context, MaterialPageRoute(builder: (_) =>
+        ConversationPage(chatId: id, title: name)));
+    } on FirebaseException catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر إنشاء المجموعة: ' + (e.message ?? e.code))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('SEND ME', style: TextStyle(fontWeight: FontWeight.w800)),
       actions: [
         IconButton(tooltip: 'محادثة جديدة', onPressed: () => newChat(context),
           icon: const Icon(Icons.add_comment_outlined)),
+        IconButton(tooltip: 'مجموعة جديدة', onPressed: () => createEmptyGroup(context),
+          icon: const Icon(Icons.group_add_outlined)),
+        IconButton(tooltip: 'راسل نفسك', onPressed: () => openSelfChat(context),
+          icon: const Icon(Icons.person_pin_circle_outlined)),
         IconButton(tooltip: 'تسجيل الخروج', onPressed: () => FirebaseAuth.instance.signOut(),
           icon: const Icon(Icons.logout)),
       ]),
@@ -268,13 +311,37 @@ class ChatListPage extends StatelessWidget {
           separatorBuilder: (_, __) => const Divider(height: 1),
           itemBuilder: (context, index) {
             final doc = docs[index];
-            final members = List<String>.from(doc.data()['members'] ?? []);
+            final data = doc.data();
+            final members = List<String>.from(data['members'] ?? []);
+            final type = data['type'] as String? ?? 'direct';
+            final last = data['lastMessage'] as String? ?? '';
+            if (type == 'self' || (members.length == 1 && members.first == user.uid)) {
+              const name = 'أنت';
+              return ListTile(
+                leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                title: const Text(name, style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(last.isEmpty ? 'مساحة خاصة بملاحظاتك ورسائلك' : last,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+                onTap: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => ConversationPage(chatId: doc.id, title: name))),
+              );
+            }
+            if (type == 'group') {
+              final name = data['name'] as String? ?? 'مجموعة';
+              return ListTile(
+                leading: const CircleAvatar(child: Icon(Icons.groups_outlined)),
+                title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(last.isEmpty ? 'مجموعة جديدة' : last,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+                onTap: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => ConversationPage(chatId: doc.id, title: name))),
+              );
+            }
             final otherUid = members.firstWhere((id) => id != user.uid, orElse: () => '');
             return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
               future: FirebaseFirestore.instance.collection('users').doc(otherUid).get(),
               builder: (context, person) {
                 final name = person.data?.data()?['displayName'] as String? ?? 'محادثة';
-                final last = doc.data()['lastMessage'] as String? ?? '';
                 return ListTile(
                   leading: CircleAvatar(child: Text(name.isEmpty ? '?' : name.characters.first)),
                   title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
