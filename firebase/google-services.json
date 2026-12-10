@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "940646539278",
+    "project_id": "send-me-816d1",
+    "storage_bucket": "send-me-816d1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:940646539278:android:91864d7636c664be74dc5f",
+        "android_client_info": {
+          "package_name": "com.khaled.send_me"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtHbc8_XkZWx_uyjluhnySfyhxU-pimBI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
