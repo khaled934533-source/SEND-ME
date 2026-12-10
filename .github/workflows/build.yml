@@ -37,17 +37,32 @@ jobs:
 
           settings = Path("android/settings.gradle.kts")
           text = settings.read_text()
-          if 'com.google.gms.google-services' not in text:
-              text = re.sub(r'plugins\\s*\\{', 'plugins {\\n    id("com.google.gms.google-services") version "4.4.3" apply false', text, count=1)
-          # Prefer Google's Maven Central mirror to reduce Maven Central 429 failures.
+          if 'id("com.google.gms.google-services")' not in text:
+              text = re.sub(
+                  r'plugins\s*\{',
+                  'plugins {\n    id("com.google.gms.google-services") version "4.4.3" apply false',
+                  text,
+                  count=1,
+              )
+
+          # Add a Google-hosted Maven Central mirror before each Maven Central entry.
           mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }'
-          text = text.replace('mavenCentral()', mirror + '\\n        mavenCentral()')
+          text = re.sub(
+              r'(?m)^(\s*)mavenCentral\(\)',
+              lambda match: match.group(1) + mirror + "\n" + match.group(0),
+              text,
+          )
           settings.write_text(text)
 
           app = Path("android/app/build.gradle.kts")
           text = app.read_text()
           if 'id("com.google.gms.google-services")' not in text:
-              text = re.sub(r'plugins\\s*\\{', 'plugins {\\n    id("com.google.gms.google-services")', text, count=1)
+              text = re.sub(
+                  r'plugins\s*\{',
+                  'plugins {\n    id("com.google.gms.google-services")',
+                  text,
+                  count=1,
+              )
           app.write_text(text)
           PY
       - name: Set Android compile SDK to 36
