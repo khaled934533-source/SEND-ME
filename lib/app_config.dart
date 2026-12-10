@@ -1,5 +1,4 @@
-/// Set to true only after running FlutterFire CLI and generating
-/// lib/firebase_options.dart for your Firebase project.
-const bool firebaseEnabled = false;
+/// Firebase is configured for Android. Windows currently runs in local/demo mode.
+const bool firebaseEnabled = true;
 
 const String appName = 'SEND ME';
