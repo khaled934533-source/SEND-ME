@@ -55,8 +55,20 @@ jobs:
         run: flutter pub get
       - name: Run Flutter tests
         run: flutter test
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build release APK (retry transient Maven rate limits)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "APK build attempt $attempt/3"
+            if flutter build apk --release; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed; waiting 60 seconds before retrying transient dependency downloads."
+              sleep 60
+            fi
+          done
+          exit 1
       - name: Upload Android APK
         uses: actions/upload-artifact@v7
         with:
