@@ -6,6 +6,7 @@ on:
     branches: [ main ]
     paths:
       - "lib/**"
+      - "test/**"
       - "pubspec.yaml"
       - "pubspec.lock"
       - ".github/workflows/build.yml"
@@ -48,7 +49,8 @@ jobs:
     runs-on: windows-latest
     env:
       CMAKE_POLICY_VERSION_MINIMUM: 3.5
-      CXXFLAGS: /WX-
+      CMAKE_CXX_FLAGS: /WX-
+      CMAKE_CXX_FLAGS_RELEASE: /WX-
     steps:
       - uses: actions/checkout@v6
       - name: Install unzip for Flutter setup
