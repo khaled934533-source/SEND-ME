@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -287,6 +289,10 @@ class ChatListPage extends StatelessWidget {
           icon: const Icon(Icons.group_add_outlined)),
         IconButton(tooltip: 'راسل نفسك', onPressed: () => openSelfChat(context),
           icon: const Icon(Icons.person_pin_circle_outlined)),
+        IconButton(tooltip: 'الإعدادات والملف الشخصي',
+          onPressed: () => Navigator.push(context, MaterialPageRoute(
+            builder: (_) => ProfileSettingsPage(user: user))),
+          icon: const Icon(Icons.settings_outlined)),
         IconButton(tooltip: 'تسجيل الخروج', onPressed: () => FirebaseAuth.instance.signOut(),
           icon: const Icon(Icons.logout)),
       ]),
@@ -341,9 +347,13 @@ class ChatListPage extends StatelessWidget {
             return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
               future: FirebaseFirestore.instance.collection('users').doc(otherUid).get(),
               builder: (context, person) {
-                final name = person.data?.data()?['displayName'] as String? ?? 'محادثة';
+                final personData = person.data?.data() ?? {};
+                final name = personData['displayName'] as String? ?? 'محادثة';
+                final photoUrl = personData['photoUrl'] as String? ?? '';
                 return ListTile(
-                  leading: CircleAvatar(child: Text(name.isEmpty ? '?' : name.characters.first)),
+                  leading: CircleAvatar(
+                    backgroundImage: photoUrl.isEmpty ? null : NetworkImage(photoUrl),
+                    child: photoUrl.isEmpty ? Text(name.isEmpty ? '?' : name.characters.first) : null),
                   title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(last.isEmpty ? 'ابدأ المحادثة' : last,
                     maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -353,6 +363,195 @@ class ChatListPage extends StatelessWidget {
               },
             );
           },
+        );
+      },
+    ),
+  );
+}
+
+
+class ProfileSettingsPage extends StatefulWidget {
+  const ProfileSettingsPage({super.key, required this.user});
+  final User user;
+
+  @override
+  State<ProfileSettingsPage> createState() => _ProfileSettingsPageState();
+}
+
+class _ProfileSettingsPageState extends State<ProfileSettingsPage> {
+  final nameController = TextEditingController();
+  final bioController = TextEditingController();
+  final picker = ImagePicker();
+  bool initialized = false;
+  bool saving = false;
+  bool uploading = false;
+  String? error;
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    bioController.dispose();
+    super.dispose();
+  }
+
+  Future<void> saveProfile() async {
+    final name = nameController.text.trim();
+    final bio = bioController.text.trim();
+    if (name.isEmpty) {
+      setState(() => error = 'اكتب اسمك أولاً.');
+      return;
+    }
+    if (name.length > 40 || bio.length > 160) {
+      setState(() => error = 'الاسم بحد أقصى 40 حرفاً والنبذة 160 حرفاً.');
+      return;
+    }
+    setState(() { saving = true; error = null; });
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
+        'uid': widget.user.uid,
+        'email': widget.user.email ?? '',
+        'displayName': name,
+        'bio': bio,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      await widget.user.updateDisplayName(name);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم حفظ الملف الشخصي.')));
+      }
+    } on FirebaseException catch (e) {
+      setState(() => error = 'تعذر حفظ البيانات: ' + (e.message ?? e.code));
+    } catch (e) {
+      setState(() => error = 'حدث خطأ: ' + e.toString());
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Future<void> changePhoto() async {
+    try {
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery, imageQuality: 82, maxWidth: 1200);
+      if (picked == null) return;
+      setState(() { uploading = true; error = null; });
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 5 * 1024 * 1024) {
+        setState(() => error = 'حجم الصورة كبير. اختر صورة أقل من 5 MB.');
+        return;
+      }
+      final ref = FirebaseStorage.instance
+          .ref().child('profile_photos').child(widget.user.uid).child('avatar.jpg');
+      await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
+      final url = await ref.getDownloadURL();
+      await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
+        'photoUrl': url,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تحديث الصورة الشخصية.')));
+      }
+    } on FirebaseException catch (e) {
+      setState(() => error = 'تعذر رفع الصورة. تأكد من تفعيل Firebase Storage ونشر قواعده: ' + (e.message ?? e.code));
+    } catch (e) {
+      setState(() => error = 'تعذر اختيار الصورة: ' + e.toString());
+    } finally {
+      if (mounted) setState(() => uploading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('الإعدادات والملف الشخصي')),
+    body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('users')
+          .doc(widget.user.uid).snapshots(),
+      builder: (context, snapshot) {
+        final data = snapshot.data?.data() ?? {};
+        if (!initialized && snapshot.hasData) {
+          nameController.text = (data['displayName'] as String?) ?? widget.user.displayName ?? '';
+          bioController.text = (data['bio'] as String?) ?? '';
+          initialized = true;
+        }
+        final photoUrl = data['photoUrl'] as String? ?? '';
+        return ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const SizedBox(height: 12),
+            Center(child: Stack(
+              alignment: Alignment.bottomRight,
+              children: [
+                CircleAvatar(
+                  radius: 58,
+                  backgroundColor: const Color(0xFFE5EDFF),
+                  backgroundImage: photoUrl.isEmpty ? null : NetworkImage(photoUrl),
+                  child: photoUrl.isEmpty
+                      ? const Icon(Icons.person, size: 58, color: Color(0xFF2563EB))
+                      : null,
+                ),
+                Material(
+                  color: const Color(0xFF2563EB),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: 'تغيير الصورة',
+                    onPressed: uploading ? null : changePhoto,
+                    icon: uploading
+                        ? const SizedBox(width: 18, height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.camera_alt_outlined, color: Colors.white),
+                  ),
+                ),
+              ],
+            )),
+            const SizedBox(height: 10),
+            const Text('صورتك الشخصية', textAlign: TextAlign.center,
+              style: TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 28),
+            TextField(
+              controller: nameController,
+              maxLength: 40,
+              decoration: const InputDecoration(
+                labelText: 'الاسم',
+                prefixIcon: Icon(Icons.person_outline),
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: bioController,
+              maxLength: 160,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'نبذة عنك',
+                hintText: 'اكتب شيئاً قصيراً عن نفسك...',
+                prefixIcon: Icon(Icons.info_outline),
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'البريد الإلكتروني',
+                prefixIcon: Icon(Icons.email_outlined),
+                border: OutlineInputBorder(),
+              ),
+              child: Text(widget.user.email ?? 'غير متوفر'),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 12),
+              Text(error!, style: const TextStyle(color: Colors.red)),
+            ],
+            const SizedBox(height: 22),
+            FilledButton.icon(
+              onPressed: saving ? null : saveProfile,
+              icon: saving
+                  ? const SizedBox(width: 18, height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.save_outlined),
+              label: const Text('حفظ التغييرات'),
+            ),
+          ],
         );
       },
     ),
