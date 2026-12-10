@@ -35,6 +35,35 @@ class ChatService {
     await batch.commit();
   }
 
+  Future<String> createSelfChat({required String uid}) async {
+    final id = 'self_$uid';
+    await _db.collection('chats').doc(id).set({
+      'members': [uid],
+      'type': 'self',
+      'name': 'أنت',
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+      'lastMessage': '',
+    }, SetOptions(merge: true));
+    return id;
+  }
+
+  Future<String> createGroup({
+    required String name,
+    required String creatorUid,
+  }) async {
+    final created = await _db.collection('chats').add({
+      'members': [creatorUid],
+      'type': 'group',
+      'name': name.trim(),
+      'createdBy': creatorUid,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+      'lastMessage': '',
+    });
+    return created.id;
+  }
+
   Future<String> createDirectChat({
     required String currentUid,
     required String otherUid,
