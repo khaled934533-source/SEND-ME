@@ -23,7 +23,9 @@ jobs:
           channel: stable
       - run: flutter create --platforms=android,windows --project-name send_me .
       - name: Set Android compile SDK to 36
-        run: sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+        shell: bash
+        run: |
+          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
@@ -38,6 +40,9 @@ jobs:
       CMAKE_POLICY_VERSION_MINIMUM: 3.5
     steps:
       - uses: actions/checkout@v4
+      - name: Install unzip for Flutter setup
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
