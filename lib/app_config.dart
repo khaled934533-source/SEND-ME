@@ -1,4 +1,4 @@
-/// Firebase is configured for Android. Windows currently runs in local/demo mode.
+/// Firebase is enabled for Android and Windows desktop clients.
 const bool firebaseEnabled = true;
 
 const String appName = 'SEND ME';
