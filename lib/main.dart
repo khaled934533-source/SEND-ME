@@ -23,7 +23,9 @@ Future<void> main() async {
 }
 
 class SendMeApp extends StatelessWidget {
-  const SendMeApp({super.key});
+  const SendMeApp({super.key, this.homeOverride});
+
+  final Widget? homeOverride;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -34,10 +36,11 @@ class SendMeApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
       scaffoldBackgroundColor: const Color(0xFFF5F7FB),
     ),
-    home: (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.windows)
-        ? const AuthGate()
-        : const UnsupportedPlatformPage(),
+    home: homeOverride ??
+        ((defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.windows)
+            ? const AuthGate()
+            : const UnsupportedPlatformPage()),
   );
 }
 
