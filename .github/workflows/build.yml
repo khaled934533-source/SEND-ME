@@ -25,7 +25,7 @@ jobs:
         with:
           channel: stable
       - name: Generate Android and Windows platform folders
-        run: flutter create --platforms=android,windows --project-name send_me .
+        run: flutter create --platforms=android,windows --org com.khaled --project-name send_me .
       - name: Set Android compile SDK to 36
         shell: bash
         run: |
@@ -62,7 +62,7 @@ jobs:
       - name: Enable Windows desktop
         run: flutter config --enable-windows-desktop
       - name: Generate Windows platform folder
-        run: flutter create --platforms=windows --project-name send_me .
+        run: flutter create --platforms=windows --org com.khaled --project-name send_me .
       - name: Install dependencies
         run: flutter pub get
       - name: Build Windows release
