@@ -12,7 +12,11 @@ import 'services/chat_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (firebaseEnabled && defaultTargetPlatform == TargetPlatform.android) {
+  if (firebaseEnabled &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+       defaultTargetPlatform == TargetPlatform.windows)) {
+    // Both desktop and Android clients connect to the same Firebase project.
+    // A dedicated Windows app registration can replace this shared project config later.
     await Firebase.initializeApp(options: DefaultFirebaseOptions.android);
   }
   runApp(const SendMeApp());
@@ -30,7 +34,8 @@ class SendMeApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
       scaffoldBackgroundColor: const Color(0xFFF5F7FB),
     ),
-    home: defaultTargetPlatform == TargetPlatform.android
+    home: (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.windows)
         ? const AuthGate()
         : const UnsupportedPlatformPage(),
   );
