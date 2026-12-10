@@ -16,7 +16,18 @@ service cloud.firestore {
       allow read: if signedIn();
       allow update: if signedIn() && request.auth.uid == userId
         && request.resource.data.uid == resource.data.uid
-        && request.resource.data.email == resource.data.email;
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'bio', 'photoUrl', 'updatedAt'])
+        && (!('displayName' in request.resource.data)
+          || (request.resource.data.displayName is string
+            && request.resource.data.displayName.size() > 0
+            && request.resource.data.displayName.size() <= 40))
+        && (!('bio' in request.resource.data)
+          || (request.resource.data.bio is string
+            && request.resource.data.bio.size() <= 160))
+        && (!('photoUrl' in request.resource.data)
+          || request.resource.data.photoUrl is string);
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
