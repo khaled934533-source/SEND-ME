@@ -185,10 +185,17 @@ jobs:
         run: flutter test
       - name: Build iOS release without code signing
         run: flutter build ios --release --no-codesign
-      - name: Upload unsigned iOS app
+      - name: Package unsigned iOS app as IPA
+        shell: bash
+        run: |
+          mkdir -p ios-ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app ios-ipa/Payload/Runner.app
+          cd ios-ipa
+          zip -r ../SEND-ME-unsigned.ipa Payload
+      - name: Upload unsigned iOS IPA
         uses: actions/upload-artifact@v7
         with:
-          name: send-me-ios-unsigned
-          path: build/ios/iphoneos/Runner.app
+          name: send-me-ios-unsigned-ipa
+          path: SEND-ME-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
