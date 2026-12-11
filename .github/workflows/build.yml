@@ -163,9 +163,12 @@ jobs:
         run: |
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string SEND ME needs access to your photo library so you can choose a profile picture." ios/Runner/Info.plist
       - name: Install icon conversion tools
-        run: python3 -m pip install pillow
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install pillow
       - name: Generate app icon PNG
-        run: python3 assets/icon/generate_icon.py
+        run: .venv/bin/python assets/icon/generate_icon.py
       - name: Install dependencies
         run: flutter pub get
       - name: Generate Android and iOS launcher icons
