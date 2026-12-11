@@ -8,7 +8,22 @@
 4. Firestore Database → Rules → paste the contents of `firestore.rules` and publish.
 5. To enable profile-picture uploads, open Storage → Get started, create the default bucket, then open Storage → Rules, paste `storage.rules`, and publish. Firebase Storage availability and billing requirements depend on the project's current plan and bucket setup.
 
-Android client configuration is already in `firebase/google-services.json` and `lib/firebase_options.dart`. Never upload a service-account private key.
+Android client configuration is already in `firebase/google-services.json` and `lib/firebase_options.dart`.
+
+## Add the iPhone (iOS) Firebase app
+
+The iOS build uses bundle ID `com.khaled.send_me` and needs its own Firebase app registration:
+
+1. In Firebase Console, open project `send-me-816d1` → Project settings → General → Your apps.
+2. Choose **Add app** → **iOS**.
+3. Enter bundle ID exactly: `com.khaled.send_me`.
+4. Register the app and download `GoogleService-Info.plist`.
+5. In this GitHub repository, create folder `firebase` if needed and upload the file with the exact path `firebase/GoogleService-Info.plist`.
+6. Commit the file to the `main` branch. The iOS GitHub Actions job will copy it into the generated Xcode project and build the app.
+
+The plist is a client configuration file, not a service-account private key. Never upload a Firebase Admin SDK service-account JSON or private key.
+
+The iOS workflow currently builds an **unsigned** iPhone app. Installing it directly on a physical iPhone or distributing it through TestFlight requires Apple code signing with an Apple Developer account.
 
 ## Current app functionality
 
@@ -24,6 +39,6 @@ Android client configuration is already in `firebase/google-services.json` and `
 
 Profile picture uploads require Firebase Storage to be enabled and its rules published. Profile details are saved in Firestore. Both users need accounts in this Firebase project.
 
-Windows currently builds, but Firebase initialization and the app's full Windows experience are not enabled yet.
+Windows Firebase initialization currently uses the Android client options as an interim setup. A dedicated Windows Firebase app registration is recommended before broad distribution.
 
 Publish `firestore.rules` and, if using profile pictures, `storage.rules` in Firebase Console before testing these features.
