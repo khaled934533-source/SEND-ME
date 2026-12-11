@@ -171,8 +171,16 @@ jobs:
         run: .venv/bin/python assets/icon/generate_icon.py
       - name: Install dependencies
         run: flutter pub get
-      - name: Generate Android and iOS launcher icons
-        run: dart run flutter_launcher_icons
+      - name: Generate iOS launcher icons only
+        shell: bash
+        run: |
+          cat > flutter_launcher_icons_ios.yaml <<'YAML'
+          flutter_launcher_icons:
+            android: false
+            ios: true
+            image_path: assets/icon/send_me.png
+          YAML
+          dart run flutter_launcher_icons -f flutter_launcher_icons_ios.yaml
       - name: Run Flutter tests
         run: flutter test
       - name: Build iOS release without code signing
