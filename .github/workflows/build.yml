@@ -137,3 +137,44 @@ jobs:
           path: build/windows/x64/runner/Release/
           if-no-files-found: error
           retention-days: 14
+
+  ios:
+    name: Build iOS app (unsigned)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate iOS platform folder
+        run: flutter create --platforms=ios --org com.khaled --project-name send_me .
+      - name: Check Firebase iOS configuration
+        shell: bash
+        run: |
+          if [ ! -f firebase/GoogleService-Info.plist ]; then
+            echo "::error::Missing firebase/GoogleService-Info.plist. Register an iOS app in Firebase with bundle ID com.khaled.send_me, download GoogleService-Info.plist, and add it to this repository at firebase/GoogleService-Info.plist."
+            exit 1
+          fi
+          cp firebase/GoogleService-Info.plist ios/Runner/GoogleService-Info.plist
+      - name: Add iOS photo library permission
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string SEND ME needs access to your photo library so you can choose a profile picture." ios/Runner/Info.plist
+      - name: Install icon conversion tools
+        run: python3 -m pip install pillow
+      - name: Generate app icon PNG
+        run: python3 assets/icon/generate_icon.py
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Generate Android and iOS launcher icons
+        run: dart run flutter_launcher_icons
+      - name: Run Flutter tests
+        run: flutter test
+      - name: Build iOS release without code signing
+        run: flutter build ios --release --no-codesign
+      - name: Upload unsigned iOS app
+        uses: actions/upload-artifact@v7
+        with:
+          name: send-me-ios-unsigned
+          path: build/ios/iphoneos/Runner.app
+          if-no-files-found: error
+          retention-days: 14
