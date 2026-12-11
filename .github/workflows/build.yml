@@ -148,11 +148,14 @@ jobs:
           channel: stable
       - name: Generate iOS platform folder
         run: flutter create --platforms=ios --org com.khaled --project-name send_me .
+      - name: Set iOS bundle identifier
+        run: |
+          sed -i '' 's/com\.khaled\.send_me/com.khaled.send-me/g' ios/Runner.xcodeproj/project.pbxproj
       - name: Check Firebase iOS configuration
         shell: bash
         run: |
           if [ ! -f firebase/GoogleService-Info.plist ]; then
-            echo "::error::Missing firebase/GoogleService-Info.plist. Register an iOS app in Firebase with bundle ID com.khaled.send_me, download GoogleService-Info.plist, and add it to this repository at firebase/GoogleService-Info.plist."
+            echo "::error::Missing firebase/GoogleService-Info.plist. Register an iOS app in Firebase with bundle ID com.khaled.send-me, download GoogleService-Info.plist, and add it to this repository at firebase/GoogleService-Info.plist."
             exit 1
           fi
           cp firebase/GoogleService-Info.plist ios/Runner/GoogleService-Info.plist
