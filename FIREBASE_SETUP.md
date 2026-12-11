@@ -12,11 +12,11 @@ Android client configuration is already in `firebase/google-services.json` and `
 
 ## Add the iPhone (iOS) Firebase app
 
-The iOS build uses bundle ID `com.khaled.send_me` and needs its own Firebase app registration:
+The iOS build uses bundle ID `com.khaled.send-me` and needs its own Firebase app registration:
 
 1. In Firebase Console, open project `send-me-816d1` → Project settings → General → Your apps.
 2. Choose **Add app** → **iOS**.
-3. Enter bundle ID exactly: `com.khaled.send_me`.
+3. Enter bundle ID exactly: `com.khaled.send-me`.
 4. Register the app and download `GoogleService-Info.plist`.
 5. In this GitHub repository, create folder `firebase` if needed and upload the file with the exact path `firebase/GoogleService-Info.plist`.
 6. Commit the file to the `main` branch. The iOS GitHub Actions job will copy it into the generated Xcode project and build the app.
