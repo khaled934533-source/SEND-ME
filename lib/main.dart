@@ -12,12 +12,15 @@ import 'services/chat_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (firebaseEnabled &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-       defaultTargetPlatform == TargetPlatform.windows)) {
-    // Both desktop and Android clients connect to the same Firebase project.
-    // A dedicated Windows app registration can replace this shared project config later.
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.android);
+  if (firebaseEnabled) {
+    if (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.windows) {
+      // Android client configuration is currently shared with the Windows build.
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.android);
+    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+      // iOS reads its Firebase configuration from Runner/GoogleService-Info.plist.
+      await Firebase.initializeApp();
+    }
   }
   runApp(const SendMeApp());
 }
@@ -38,7 +41,8 @@ class SendMeApp extends StatelessWidget {
     ),
     home: homeOverride ??
         ((defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.windows)
+          defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.iOS)
             ? const AuthGate()
             : const UnsupportedPlatformPage()),
   );
